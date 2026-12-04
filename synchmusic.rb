@@ -41,6 +41,7 @@
 # 23rd Oct 2025  eweb     #0008 find unlinked rsync
 # 25th Feb 2026  eweb     #0008 volume as arg, prompt to rsync git
 #  2nd Jun 2026  eweb     #0008 bitbucket is gone
+#  4th Dec 2026  eweb     #0008 exclude resource forks
 #
 
 require 'English'
@@ -105,7 +106,7 @@ def main(argv)
     exit
   end
 
-  rsync = "#{rsync} --iconv=utf-8-mac,utf-8-mac -rtvi --exclude .DS_Store"
+  rsync = "#{rsync} --iconv=utf-8-mac,utf-8-mac -rtvi --exclude .DS_Store --exclude '._*'"
 
   if @back
     cmd = "#{rsync} #{dst}/ #{src}"
