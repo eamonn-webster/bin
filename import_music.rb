@@ -19,6 +19,7 @@
 #  4th Feb 2023  eweb     #0008 brew unzip to correctly handle characters
 # 17th Apr 2023  eweb     #0007 rubocop
 # 17th Jan 2026  eweb     #0008 get lyrics
+#  4th Dec 2026  eweb     #0008 set disc tags from trailing ZIP CD numbers
 #
 
 class ImportMusic
@@ -59,7 +60,9 @@ class ImportMusic
       shell("mv #{downloads}/*\\ -\\ *.zip .")
       Dir['*.zip'].map do |z|
         b = File.basename(z, '.zip')
-        shell("#{unzip} \"#{z}\" -d \"#{b}\"")
+        raise "Failed to extract #{z}" unless shell("#{unzip} \"#{z}\" -d \"#{b}\"")
+
+        add_disc_number(b)
         add_accounts_data(z, b)
       end
       shell('mv *.zip ..')
@@ -75,6 +78,37 @@ class ImportMusic
 
   def unzip
     "#{`brew --prefix unzip`.chomp}/bin/unzip"
+  end
+
+  # For example, "Artist - Album CD2.zip" supplies disc 2, not track 2.
+  def disc_number(dir)
+    match = File.basename(dir).match(/(?:\b|_)CD[\s_-]*(\d+)\s*[\])]?\z/i)
+    return unless match
+
+    number = match[1].to_i
+    raise "Invalid CD number in #{dir}" if number == 0
+
+    number
+  end
+
+  def add_disc_number(dir)
+    number = disc_number(dir)
+    return unless number
+
+    require 'taglib'
+
+    Dir.glob('**/*.[mM][pP]3', base: dir).each do |relative_path|
+      path = File.join(dir, relative_path)
+      puts "Setting disc #{number}: #{path}"
+      TagLib::MPEG::File.open(path) do |file|
+        tag = file.id3v2_tag(true)
+        tag.remove_frames('TPOS')
+        frame = TagLib::ID3v2::TextIdentificationFrame.new('TPOS', TagLib::String::UTF8)
+        frame.text = number.to_s
+        tag.add_frame(frame)
+        raise "Failed to save disc number: #{path}" unless file.save
+      end
+    end
   end
 
   def output_accounts_data
