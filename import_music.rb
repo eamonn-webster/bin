@@ -52,6 +52,7 @@ class ImportMusic
   end
 
   def import
+    Dir.mkdir("#{own_dir}/temp") unless Dir.exist?("#{own_dir}/temp")
     Dir.chdir("#{own_dir}/temp") do
       zips = Dir["#{downloads}/*\\ -\\ *.zip"]
       return puts 'no music zips found' if zips.empty?
