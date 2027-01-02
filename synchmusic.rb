@@ -42,6 +42,7 @@
 # 25th Feb 2026  eweb     #0008 volume as arg, prompt to rsync git
 #  2nd Jun 2026  eweb     #0008 bitbucket is gone
 #  4th Dec 2026  eweb     #0008 exclude resource forks
+#  2nd Jan 2027  eweb     #0008 create missing folders, metric_fu after clone
 #
 
 require 'English'
@@ -61,7 +62,7 @@ class String
 end
 
 def main(argv)
-  drives = %w[Data-1 IOMEGA0 iomega1]
+  drives = %w[toshiba Data-1 IOMEGA0 iomega1]
   if argv[0]
     drives.unshift(argv[0])
   end
@@ -106,7 +107,7 @@ def main(argv)
     exit
   end
 
-  rsync = "#{rsync} --iconv=utf-8-mac,utf-8-mac -rtvi --exclude .DS_Store --exclude '._*'"
+  rsync = "#{rsync} --iconv=utf-8-mac,utf-8-mac -rtvi --mkpath --exclude .DS_Store --exclude '._*'"
 
   if @back
     cmd = "#{rsync} #{dst}/ #{src}"
@@ -147,14 +148,6 @@ def main(argv)
       end
     end
 
-    src = '/Users/eweb/projects/acc'
-    dst = "/Volumes/#{drive}/projects/acc"
-    %w[ruby Accounts Shopping].each do |dir|
-      puts dir.in_green
-      cmd = "#{rsync} '#{src}/#{dir}/tmp/metric_fu/' '#{dst}/#{dir}/tmp/metric_fu'"
-      run(cmd)
-    end
-
     dirs = [['projects/acc', 'https://github.com/eamonn-webster/acc.git'],
             ['projects/Running', 'https://github.com/eamonn-webster/running.git'],
             ['accounts/main', 'https://github.com/eamonn-webster/data.git'],
@@ -176,6 +169,15 @@ def main(argv)
       else
         run("git clone #{remote} #{full_dir}")
       end
+    end
+
+    # after the clones, as rsync would create projects/acc and prevent the clone
+    src = '/Users/eweb/projects/acc'
+    dst = "/Volumes/#{drive}/projects/acc"
+    %w[ruby Accounts Shopping].each do |dir|
+      puts dir.in_green
+      cmd = "#{rsync} '#{src}/#{dir}/tmp/metric_fu/' '#{dst}/#{dir}/tmp/metric_fu'"
+      run(cmd)
     end
   end
 end
